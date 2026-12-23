@@ -12,8 +12,8 @@
   <!-- ===================== 1. WELCOME / HOME SCREEN ===================== -->
   <div id="homeView" class="max-w-md mx-auto p-5 min-h-screen flex flex-col justify-center">
     <div class="bg-white rounded-3xl shadow-lg p-7 border border-slate-200 text-center">
-      <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-slate-900 text-white text-3xl mb-4 shadow-md">✂️</div>
-      <h1 id="homeShopName" class="text-2xl font-extrabold tracking-tight text-slate-900">SUNNY FASHION</h1>
+      <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-slate-900 text-white text-3xl mb-4 shadow-md"></div>
+      <h1 id="homeShopName" class="text-2xl font-extrabold tracking-tight text-slate-900">Sunny Fashion</h1>
       <p class="text-xs text-slate-500 mt-1 mb-6">Tailor Counter • Orders & WhatsApp QR</p>
 
       <!-- Live Counters -->
@@ -282,7 +282,7 @@
         Pay with UPI App
       </a>
       <button onclick="copyUpiId()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold py-2.5 rounded-xl text-sm transition">
-        Copy UPI ID: <span id="payUpiText">shopname@upi</span>
+        Copy UPI ID: <span id="payUpiText">9818292719@ybl</span>
       </button>
 
       <button onclick="exitPayView()" class="mt-5 text-xs text-slate-400 hover:text-slate-600 underline">
@@ -576,9 +576,11 @@ async function deleteFromSheet(orderId) {
       return `${base}?pay=1&ord=${encodeURIComponent(o.orderId)}&amt=${bal}&name=${encodeURIComponent(o.name)}`;
     }
 
-    function sendWA(type, orderObj = null) {
+function sendWA(type, orderObj = null) {
       const o = orderObj || getFormData();
-      if (!o.phone || o.phone.length < 10) return alert("Enter a valid 10-digit WhatsApp number first.");
+      const cleanPhone = String(o.phone || "").replace(/\D/g, "").slice(-10);
+      if (cleanPhone.length < 10) return alert("Enter a valid 10-digit WhatsApp number first.");
+
       const bal = calcOrderBalance(o);
       const total = (o.totalAmt || 0) + (o.extraAmt || 0);
       const paid = total - bal;
@@ -595,9 +597,9 @@ async function deleteFromSheet(orderId) {
         msg = `Hello ${o.name}, gentle reminder regarding your pending balance of *₹${bal}* for Order #${o.orderId} at ${SHOP_NAME}.\nScan & Pay QR here: ${payLink}`;
       }
 
-      window.open(`https://wa.me/91${o.phone}?text=${encodeURIComponent(msg)}`, "_blank");
+      window.open(`https://wa.me/91${cleanPhone}?text=${encodeURIComponent(msg)}`, "_blank");
     }
-
+    
     function setFilter(f) {
       currentFilter = f;
       ["all", "due", "paid"].forEach(k => {
@@ -637,14 +639,21 @@ async function deleteFromSheet(orderId) {
               <div class="text-[11px] text-slate-500">${o.phone} • ${o.garment} • Del: ${o.deliveryDate || "TBD"}${promise}</div>
             </div>
             <div class="flex gap-1 shrink-0">
-              <button onclick='openPayView(${JSON.stringify(o)}, "searchView")' class="bg-indigo-600 text-white text-[10px] font-bold px-2 py-1.5 rounded">QR Pay</button>
-              <button onclick='sendWA("reminder", ${JSON.stringify(o)})' class="bg-emerald-600 text-white text-[10px] font-bold px-2 py-1.5 rounded">WA</button>
+            <button onclick="openPayViewById('${o.orderId}', 'searchView')" class="bg-indigo-600 text-white text-[10px] font-bold px-2 py-1.5 rounded">QR Pay</button>
+<button onclick="sendWAById('reminder', '${o.orderId}')" class="bg-emerald-600 text-white text-[10px] font-bold px-2 py-1.5 rounded">WA</button>
               <button onclick="deleteOrder('${o.orderId}')" class="bg-slate-200 text-slate-600 text-[10px] font-bold px-2 py-1.5 rounded">×</button>
             </div>
           </div>`;
       }).join("");
     }
-
+function openPayViewById(id, fromView = "searchView") {
+  const o = getOrders().find(x => x.orderId === id);
+  if (o) openPayView(o, fromView);
+}
+function sendWAById(type, id) {
+  const o = getOrders().find(x => x.orderId === id);
+  if (o) sendWA(type, o);
+}
     function openPayView(o, fromView = "searchView") {
       lastView = fromView;
       const bal = Math.max(0, calcOrderBalance(o));
