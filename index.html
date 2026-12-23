@@ -295,7 +295,7 @@
     // ====== CONFIGURE YOUR SHOP HERE ======
     const SHOP_NAME = "Sunny Fashion";
     const UPI_ID = "9818292719@ybl";
-
+    const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbyddluIRt2xI1qdHrSNRpX2hEywM-URxsB-0KJVovBGDCCqFBUarcWbc8q7CBcTmMTi-w/exec";
     const STORAGE_KEY = "tailor_counter_v3";
     const M_FIELDS = [
       "mCoatLen","mChest","mStomach","mSeat","mShoulder","mBaaju","mCrossBack","mFrontLen","mBackLen","mArmhole","mBiceps","mCuff",
@@ -364,7 +364,53 @@
     function getOrders() {
       return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
     }
+// READ from Google Sheets -> update localStorage & UI
+async function pullFromSheet() {
+  if (!SHEET_API_URL || SHEET_API_URL.includes("YOUR_DEPLOY_ID")) return;
+  try {
+    const res = await fetch(SHEET_API_URL);
+    const data = await res.json();
+    if (data.status === "ok" && Array.isArray(data.orders)) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data.orders));
+      updateHomeStats();
+      if (!document.getElementById("searchView").classList.contains("hidden")) {
+        renderOrders();
+      }
+    }
+  } catch (err) {
+    console.warn("Sheet pull failed (working offline):", err);
+  }
+}
 
+// WRITE single order to Google Sheets
+async function pushOrderToSheet(order) {
+  if (!SHEET_API_URL || SHEET_API_URL.includes("YOUR_DEPLOY_ID")) return;
+  try {
+    await fetch(SHEET_API_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify({ action: "save", order })
+    });
+  } catch (err) {
+    console.warn("Sheet push failed:", err);
+  }
+}
+
+// DELETE single order from Google Sheets
+async function deleteFromSheet(orderId) {
+  if (!SHEET_API_URL || SHEET_API_URL.includes("YOUR_DEPLOY_ID")) return;
+  try {
+    await fetch(SHEET_API_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify({ action: "delete", orderId })
+    });
+  } catch (err) {
+    console.warn("Sheet delete failed:", err);
+  }
+}
     function calcOrderBalance(o) {
       const paid = (o.payments || []).reduce((sum, p) => sum + (Number(p.amt) || 0), 0);
       return (Number(o.totalAmt) || 0) + (Number(o.extraAmt) || 0) - paid;
@@ -471,6 +517,7 @@
       list.unshift(d);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
       updateHomeStats();
+      pushOrderToSheet(d);
       alert(`Order #${d.orderId} saved!`);
     }
 
@@ -479,6 +526,7 @@
       const list = getOrders().filter(o => o.orderId !== orderId);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
       renderOrders();
+      deleteFromSheet(orderId);
       updateHomeStats();
     }
 
@@ -636,6 +684,7 @@
     // Boot
     initSamples();
     updateHomeStats();
+    pullFromSheet();
 
     const params = new URLSearchParams(window.location.search);
     if (params.get("pay") === "1") {
