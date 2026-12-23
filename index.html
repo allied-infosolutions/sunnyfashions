@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tailor Counter — Orders, Measurements & WhatsApp QR</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen">
+
+  <!-- ===================== 1. WELCOME / HOME SCREEN ===================== -->
+  <div id="homeView" class="max-w-md mx-auto p-5 min-h-screen flex flex-col justify-center">
+    <div class="bg-white rounded-3xl shadow-lg p-7 border border-slate-200 text-center">
+      <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-slate-900 text-white text-3xl mb-4 shadow-md">✂️</div>
+      <h1 id="homeShopName" class="text-2xl font-extrabold tracking-tight text-slate-900">SUNNY FASHION</h1>
+      <p class="text-xs text-slate-500 mt-1 mb-6">Tailor Counter • Orders & WhatsApp QR</p>
+
+      <!-- Live Counters -->
+      <div class="grid grid-cols-2 gap-3 mb-6">
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3">
+          <div class="text-[11px] font-semibold uppercase text-slate-500">Total Orders</div>
+          <div id="statTotalOrders" class="text-2xl font-extrabold text-slate-900 mt-0.5">0</div>
+        </div>
+        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3">
+          <div class="text-[11px] font-semibold uppercase text-amber-700">Pending Dues</div>
+          <div id="statPendingDues" class="text-2xl font-extrabold text-amber-800 mt-0.5">₹0</div>
+        </div>
+      </div>
+
+      <!-- Two Primary Buttons -->
+      <div class="space-y-3">
+        <button onclick="openNewOrder()" class="w-full bg-slate-900 hover:bg-black text-white font-bold py-4 rounded-2xl text-base shadow-sm flex items-center justify-center gap-2 transition">
+          <span>➕</span> New Order
+        </button>
+        <button onclick="openSearchView()" class="w-full bg-white hover:bg-slate-50 text-slate-900 border-2 border-slate-900 font-bold py-4 rounded-2xl text-base flex items-center justify-center gap-2 transition">
+          <span>🔍</span> Search Order
+        </button>
+      </div>
+      <p class="text-[11px] text-slate-400 mt-5">Search by Order No., Phone No., or Customer Name</p>
+    </div>
+  </div>
+
+  <!-- ===================== 2. NEW / EDIT ORDER VIEW ===================== -->
+  <div id="orderView" class="hidden max-w-xl mx-auto p-3 pb-16">
+    <header class="flex items-center justify-between mb-3 px-1">
+      <button onclick="goHome()" class="text-xs font-bold bg-white border border-slate-300 text-slate-800 px-3 py-1.5 rounded-lg shadow-sm hover:bg-slate-50">
+        ← Home
+      </button>
+      <div class="text-center">
+        <h1 id="orderViewTitle" class="text-base font-extrabold">New Order</h1>
+      </div>
+      <button onclick="openSearchView()" class="text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-1.5 rounded-lg">
+        🔍 Search
+      </button>
+    </header>
+
+    <!-- Customer & Garment -->
+    <section class="bg-white rounded-xl shadow-sm p-4 mb-3 border border-slate-200">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">1. Customer & Garment</h2>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Order No.</label>
+          <input id="orderId" type="text" placeholder="e.g. 103" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-slate-900 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Garment Type</label>
+          <select id="garment" onchange="autoSwitchMeasurements()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-slate-900 outline-none">
+            <option>2-Piece Suit</option>
+            <option>3-Piece Suit</option>
+            <option>Blazer / Coat</option>
+            <option>Shirt & Trouser</option>
+            <option>Trouser Only</option>
+            <option>Shirt Only</option>
+            <option>Sherwani / Bandhgala</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Customer Name</label>
+          <input id="custName" type="text" placeholder="Full Name" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-slate-900 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">WhatsApp (10 digits)</label>
+          <input id="custPhone" type="tel" maxlength="10" placeholder="9876543210" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-slate-900 outline-none" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Dynamic Measurements (37 Fields) -->
+    <section class="bg-white rounded-xl shadow-sm p-4 mb-3 border border-slate-200">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">2. Measurements (inches)</h2>
+        <div class="flex gap-1">
+          <button type="button" onclick="toggleSection('coat')" id="tab-coat" class="px-2.5 py-1 text-xs font-semibold rounded-md bg-slate-900 text-white">Coat</button>
+          <button type="button" onclick="toggleSection('trouser')" id="tab-trouser" class="px-2.5 py-1 text-xs font-semibold rounded-md bg-slate-900 text-white">Trouser</button>
+          <button type="button" onclick="toggleSection('shirt')" id="tab-shirt" class="px-2.5 py-1 text-xs font-semibold rounded-md bg-slate-200 text-slate-700">Shirt</button>
+        </div>
+      </div>
+
+      <!-- Coat / Blazer / Suit (12 fields) -->
+      <div id="sec-coat" class="mb-3">
+        <div class="text-xs font-bold text-slate-600 mb-1.5 border-b pb-1">Coat / Blazer / Suit (12)</div>
+        <div class="grid grid-cols-3 gap-2">
+          <div><label class="block text-[11px] font-medium text-slate-600">Coat Lambai</label><input id="mCoatLen" type="text" placeholder="29" class="w-full border rounded-md px-2 py-1.5 text-sm" /></div>
+          <div><label class="block text-[11px] font-medium text-slate-600">Chest</label><input id="mChest" type="text" placeholder="40" class="w-full border rounded-md px-2 py-1.5 text-sm" /></div>
+          <div><label class="block text-[11px] font-medium text-slate-600">Stomach</label><input id="mStomach" type="text" placeholder="36" class="w-full border rounded-md px-2 py-1.5 text-sm" /></div>
+          <div><label class="block text-[11px] font-medium text-slate-600">Seat (Hip)</label><input id="mSeat" type="text" placeholder="41" class="w-full border rounded-md px-2 py-1.5 text-sm" /></div>
+          <div><label class="block text-[11px] font-medium text-slate-600">Shoulder</label><input id="mShoulder" type="text" placeholder="18" class="w-full border rounded-md px-2 py-1.5 text-sm" /></div>
+          <div><label class="block text-[11px] font-medium text-slate-600">Baaju (Sleeve)</label><input id="mBaaju" type="text" placeholder="24.5" class="w-full border rounded-md px-2 py-1.5 text-sm" /></div>
+          <div><label class="block text-[11px] font-medium text-slate-600">Cross Back</label><input id="mCrossBack" type="text" placeholder="16" class="w-full border rounded-md px-2 py-1.5 text-sm" /></div>
+          <div><label class="block text-[11px] font-medium text-slate-600">Front Length</label><input id="mFrontLen" type="text" placeholder="30" class="w-full border rounded-md px-2 py-1.5 text-sm" /></div>
+          <div><label class="block text-[11px] font-medium text-slate-600">Back Length</label><input id="mBackLen" type="text" placeholder="29" class="w-full border rounded-md px-2 py-1.5 text-sm" /></div>
+          <div><label class="block text-[11px] font-medium text-slate-600">Armhole</label><input id="mArmhole" type="text" placeholder="18" class="w-full border rounded-md px-2 py-1.5 text-sm" /></div>
+          <div><label class="block text-[11px] font-medium text-slate-600">Biceps</label><input id="mBiceps" type="text" placeholder="14" class="w-full border rounded-md px-2 py-1.5 text-sm" /></div>
+          <div><label class="block text-[11px] font-medium text-slate-600">Cuff</label><input id="mCuff" type="text" placeholder="10.5" class="w-full border rounded-md px-2 py-1.5 text-sm" /></div>
+        </div>
+      </div>
+
+      <!-- Trouser / Pant (13 fields) -->
+      <div id="sec-trouser" class="mb-3">
+        <div class="text-xs font-bold text-slate-600 mb-1.5 border-b pb-1">Trouser / Pant (13)</div>
+        <div class="grid grid-cols-3 gap-2">
+          <div><label class="block text-[11px] font-medium text-slate-600">Kamar (Waist)</label><input id="tKamar" type="text" placeholder="34" class="w-full border rounded-md px-2 py-1.5 text-sm" /></div>
+          <div><label class="block text-[11px] font-medium text-slate-600">Seat (Hip)</label><input id="tSeat" type="text" placeholder="40" class="w-full border rounded-md px-2 py-1.5 text-sm" /></div>
+          <div><label class="block text-[11px] font-medium text-slate-600">Jangh / Thigh</label><input id="tJangh" type="text" placeholder="24" class="w-full border rounded-md px-2 py-1.5 text-sm" /></div>
+          <div><label class="block text-[11px] font-medium text-slate-600">Ghutna (Knee)</label><input id="tGhutna" type="text" placeholder="17" class="w-full border rounded-md px-2 py-1.5 text-sm" /></div>
+          <div><label class="block text-[11px] font-medium text-slate-600">Mohri (Bottom)</label><input id="tMohri" type="text" placeholder="14" class="w-full border rounded-md px-2 py-1.5 text-sm" /></div>
+          <div><label class="block text-[11px] font-medium text-slate-600">Aasan</label><input id="tAasan" type="text" placeholder="10.5" class="w-full border rounded-md px-2 py-1.5 text-sm" /></div>
+          <div><label class="block text-[11px] font-medium text-slate-600">Front Rise</label><input id="tFrontRise" type="text" placeholder="10" class="w-full border rounded-md px-2 py-1.5 text-sm" /></div>
+          <div><label class="block text-[11px] font-medium text-slate-600">Back Rise</label><input id="tBackRise" type="text" placeholder="15" class="w-full border rounded-md px-2 py-1.5 text-sm" /></div>
+          <div><label class="block text-[11px] font-medium text-slate-600">Uthaan (Rise)</label><input id="tUthaan" type="text" placeholder="25" class="w-full border rounded-md px-2 py-1.5 text-sm" /></div>
+          <div><label class="block text-[11px] font-medium text-slate-600">Lambai (Len)</label><input id="tLambai" type="text" placeholder="40" class="w-full border rounded-md px-2 py-1.5 text-sm" /></div>
+          <div><label class="block text-[11px] font-medium text-slate-600">Inseam</label><input id="tInseam" type="text" placeholder="30" class="w-full border rounded-md px-2 py-1.5 text-sm" /></div>
+          <div><label class="block text-[11px] font-medium text-slate-600">Outseam</label><input id="tOutseam" type="text" placeholder="40" class="w-full border rounded-md px-2 py-1.5 text-sm" /></div>
+          <div><label class="block text-[11px] font-medium text-slate-600">Fork (Crotch)</label><input id="tFork" type="text" placeholder="26" class="w-full border rounded-md px-2 py-1.5 text-sm" /></div>
+        </div>
+      </div>
+
+      <!-- Shirt (12 fields) -->
+      <div id="sec-shirt" class="hidden mb-3">
+        <div class="text-xs font-bold text-slate-600 mb-1.5 border-b pb-1">Shirt (12)</div>
+        <div class="grid grid-cols-3 gap-2">
+          <div><label class="block text-[11px] font-medium text-slate-600">Shirt Lambai</label><input id="sLambai" type="text" placeholder="29" class="w-full border rounded-md px-2 py-1.5 text-sm" /></div>
+          <div><label class="block text-[11px] font-medium text-slate-600">Shoulder</label><input id="sShoulder" type="text" placeholder="18" class="w-full border rounded-md px-2 py-1.5 text-sm" /></div>
+          <div><label class="block text-[11px] font-medium text-slate-600">Chest</label><input id="sChest" type="text" placeholder="40" class="w-full border rounded-md px-2 py-1.5 text-sm" /></div>
+          <div><label class="block text-[11px] font-medium text-slate-600">Peti (Waist)</label><input id="sPeti" type="text" placeholder="36" class="w-full border rounded-md px-2 py-1.5 text-sm" /></div>
+          <div><label class="block text-[11px] font-medium text-slate-600">Hip</label><input id="sHip" type="text" placeholder="40" class="w-full border rounded-md px-2 py-1.5 text-sm" /></div>
+          <div><label class="block text-[11px] font-medium text-slate-600">Baaju Lambai</label><input id="sBaaju" type="text" placeholder="24.5" class="w-full border rounded-md px-2 py-1.5 text-sm" /></div>
+          <div><label class="block text-[11px] font-medium text-slate-600">Bicep</label><input id="sBicep" type="text" placeholder="14" class="w-full border rounded-md px-2 py-1.5 text-sm" /></div>
+          <div><label class="block text-[11px] font-medium text-slate-600">Cuff (Wrist)</label><input id="sCuff" type="text" placeholder="9.5" class="w-full border rounded-md px-2 py-1.5 text-sm" /></div>
+          <div><label class="block text-[11px] font-medium text-slate-600">Gala (Collar)</label><input id="sGala" type="text" placeholder="15.5" class="w-full border rounded-md px-2 py-1.5 text-sm" /></div>
+          <div><label class="block text-[11px] font-medium text-slate-600">Front Length</label><input id="sFrontLen" type="text" placeholder="28.5" class="w-full border rounded-md px-2 py-1.5 text-sm" /></div>
+          <div><label class="block text-[11px] font-medium text-slate-600">Back Length</label><input id="sBackLen" type="text" placeholder="29.5" class="w-full border rounded-md px-2 py-1.5 text-sm" /></div>
+          <div><label class="block text-[11px] font-medium text-slate-600">Armhole</label><input id="sArmhole" type="text" placeholder="18" class="w-full border rounded-md px-2 py-1.5 text-sm" /></div>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1">Extra Remarks / Style Notes</label>
+        <textarea id="remarks" rows="2" placeholder="e.g. Slim fit, notch lapel, double vent, no pleats, 1.5in cuff" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-slate-900 outline-none"></textarea>
+      </div>
+    </section>
+
+    <!-- Dates, Billing & Split Payment Ledger -->
+    <section class="bg-white rounded-xl shadow-sm p-4 mb-3 border border-slate-200">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">3. Dates & Billing (₹)</h2>
+      <div class="grid grid-cols-3 gap-2 mb-3">
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-700 mb-1">Trial Date</label>
+          <input id="trialDate" type="date" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-700 mb-1">Delivery Date</label>
+          <input id="deliveryDate" type="date" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-amber-700 mb-1">Promise to Pay</label>
+          <input id="promiseDate" type="date" class="w-full border border-amber-300 bg-amber-50 rounded-lg px-2 py-1.5 text-xs" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5 mb-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Order Amount (₹)</label>
+          <input id="totalAmt" type="number" value="0" oninput="recalcTotals()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Additional Charges (₹)</label>
+          <input id="extraAmt" type="number" value="0" oninput="recalcTotals()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        </div>
+      </div>
+
+      <!-- Split Payments -->
+      <div class="bg-slate-50 rounded-lg p-3 border border-slate-200 mb-3">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold text-slate-700">Payment Ledger (Advance / Part Payments)</span>
+          <span class="text-xs font-semibold text-emerald-700">Paid: ₹<span id="paidTotalDisplay">0</span></span>
+        </div>
+        <div id="paymentsList" class="space-y-1.5 mb-2 text-xs text-slate-600">No payments added yet.</div>
+        <div class="grid grid-cols-12 gap-1.5">
+          <input id="newPayAmt" type="number" placeholder="Amt ₹" class="col-span-4 border rounded-md px-2 py-1.5 text-xs bg-white" />
+          <select id="newPayMode" class="col-span-4 border rounded-md px-2 py-1.5 text-xs bg-white">
+            <option>UPI</option>
+            <option>Cash</option>
+            <option>Card</option>
+          </select>
+          <button type="button" onclick="addPayment()" class="col-span-4 bg-slate-800 text-white rounded-md py-1.5 text-xs font-semibold hover:bg-slate-900">+ Add</button>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between bg-amber-50 border border-amber-300 rounded-lg px-3 py-2.5">
+        <span class="text-sm font-bold text-amber-900">Balance Due</span>
+        <span id="balanceDisplay" class="text-lg font-extrabold text-amber-900">₹0</span>
+      </div>
+    </section>
+
+    <!-- Save & WhatsApp Actions -->
+    <section class="bg-white rounded-xl shadow-sm p-4 border border-slate-200 space-y-2">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">4. Save & WhatsApp Actions</h2>
+      <button onclick="saveOrder()" class="w-full bg-slate-900 hover:bg-black text-white font-bold py-2.5 rounded-xl text-sm">💾 Save Order</button>
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="sendWA('receipt')" class="bg-slate-600 hover:bg-slate-700 text-white font-semibold py-2.5 rounded-xl text-xs">📩 Order Receipt</button>
+        <button onclick="sendWA('trial')" class="bg-sky-600 hover:bg-sky-700 text-white font-semibold py-2.5 rounded-xl text-xs">👔 Trial Ready</button>
+        <button onclick="sendWA('pickup')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl text-xs">✅ Pickup + QR Link</button>
+        <button onclick="sendWA('reminder')" class="bg-amber-600 hover:bg-amber-700 text-white font-semibold py-2.5 rounded-xl text-xs">🔔 Pay Reminder + QR</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button onclick="previewCurrentQR()" class="bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold py-2 rounded-lg text-xs">📱 Preview QR Pay</button>
+        <button onclick="clearForm()" class="bg-slate-100 text-slate-700 font-semibold py-2 rounded-lg text-xs">Clear Form</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===================== 3. SEARCH ORDER VIEW ===================== -->
+  <div id="searchView" class="hidden max-w-xl mx-auto p-3 pb-16">
+    <header class="flex items-center justify-between mb-3 px-1">
+      <button onclick="goHome()" class="text-xs font-bold bg-white border border-slate-300 text-slate-800 px-3 py-1.5 rounded-lg shadow-sm hover:bg-slate-50">
+        ← Home
+      </button>
+      <h1 class="text-base font-extrabold">Search Orders</h1>
+      <button onclick="openNewOrder()" class="text-xs font-bold bg-slate-900 text-white px-2.5 py-1.5 rounded-lg">
+        + New
+      </button>
+    </header>
+
+    <section class="bg-white rounded-xl shadow-sm p-4 border border-slate-200">
+      <input id="searchBox" type="text" oninput="renderOrders()" placeholder="🔍 Search Order No., Phone No., or Customer Name..." class="w-full border-2 border-slate-300 focus:border-slate-900 rounded-xl px-3.5 py-2.5 text-sm outline-none mb-3" />
+
+      <div class="flex gap-1.5 text-xs font-semibold mb-3">
+        <button onclick="setFilter('all')" id="flt-all" class="px-3 py-1 rounded-lg bg-slate-900 text-white">All</button>
+        <button onclick="setFilter('due')" id="flt-due" class="px-3 py-1 rounded-lg bg-slate-200 text-slate-700">Pending Dues</button>
+        <button onclick="setFilter('paid')" id="flt-paid" class="px-3 py-1 rounded-lg bg-slate-200 text-slate-700">Paid</button>
+      </div>
+
+      <div id="ordersList" class="divide-y divide-slate-100 text-sm"></div>
+    </section>
+  </div>
+
+  <!-- ===================== 4. CUSTOMER QR PAY VIEW (OPTION B) ===================== -->
+  <div id="customerPayView" class="hidden max-w-md mx-auto p-4 min-h-screen flex flex-col justify-center">
+    <div class="bg-white rounded-2xl shadow-lg p-6 text-center border border-slate-200">
+      <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-emerald-100 text-emerald-700 text-2xl mb-3">✂️</div>
+      <h1 id="payShopName" class="text-xl font-bold text-slate-900">Sunny Fashion</h1>
+      <p class="text-sm text-slate-500 mt-1">Secure UPI Payment</p>
+
+      <div class="bg-slate-50 rounded-xl p-4 my-4 border border-slate-200 text-left space-y-1 text-sm">
+        <div class="flex justify-between"><span class="text-slate-500">Order No.</span><span id="payOrderId" class="font-semibold">#—</span></div>
+        <div class="flex justify-between"><span class="text-slate-500">Customer</span><span id="payCustName" class="font-semibold">—</span></div>
+        <div class="flex justify-between pt-2 border-t border-slate-200 text-base">
+          <span class="font-semibold text-slate-700">Balance Due</span>
+          <span id="payAmount" class="font-bold text-emerald-700">₹0</span>
+        </div>
+      </div>
+
+      <div class="flex justify-center my-4">
+        <div id="qrCanvas" class="p-3 bg-white border-2 border-slate-200 rounded-xl inline-block"></div>
+      </div>
+
+      <p class="text-xs text-slate-500 mb-3">Scan with GPay, PhonePe, Paytm, or any UPI app</p>
+
+      <a id="upiDeepLink" href="#" class="block w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl mb-2 transition">
+        Pay with UPI App
+      </a>
+      <button onclick="copyUpiId()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold py-2.5 rounded-xl text-sm transition">
+        Copy UPI ID: <span id="payUpiText">shopname@upi</span>
+      </button>
+
+      <button onclick="exitPayView()" class="mt-5 text-xs text-slate-400 hover:text-slate-600 underline">
+        ← Back to App
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // ====== CONFIGURE YOUR SHOP HERE ======
+    const SHOP_NAME = "Sunny Fashion";
+    const UPI_ID = "9818292719@ybl";
+
+    const STORAGE_KEY = "tailor_counter_v3";
+    const M_FIELDS = [
+      "mCoatLen","mChest","mStomach","mSeat","mShoulder","mBaaju","mCrossBack","mFrontLen","mBackLen","mArmhole","mBiceps","mCuff",
+      "tKamar","tSeat","tJangh","tGhutna","tMohri","tAasan","tFrontRise","tBackRise","tUthaan","tLambai","tInseam","tOutseam","tFork",
+      "sLambai","sShoulder","sChest","sPeti","sHip","sBaaju","sBicep","sCuff","sGala","sFrontLen","sBackLen","sArmhole"
+    ];
+
+    let currentPayments = [];
+    let currentFilter = "all";
+    let lastView = "homeView";
+
+    document.getElementById("homeShopName").textContent = SHOP_NAME;
+    document.getElementById("payShopName").textContent = SHOP_NAME;
+    document.getElementById("payUpiText").textContent = UPI_ID;
+
+    function showView(viewId) {
+      ["homeView", "orderView", "searchView", "customerPayView"].forEach(id => {
+        document.getElementById(id).classList.toggle("hidden", id !== viewId);
+      });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function goHome() {
+      updateHomeStats();
+      showView("homeView");
+    }
+
+    function openNewOrder() {
+      clearForm();
+      document.getElementById("orderViewTitle").textContent = "New Order";
+      autoSwitchMeasurements();
+      showView("orderView");
+    }
+
+    function openSearchView() {
+      renderOrders();
+      showView("searchView");
+    }
+
+    function initSamples() {
+      if (localStorage.getItem(STORAGE_KEY)) return;
+      const samples = [
+        {
+          orderId: "101", garment: "2-Piece Suit", name: "Rajesh Malhotra", phone: "9876543210",
+          measurements: { mCoatLen: "29", mChest: "40", mStomach: "36", tKamar: "34", tLambai: "40" },
+          remarks: "Slim fit, notch lapel, double vent",
+          trialDate: "2026-12-26", deliveryDate: "2026-12-30", promiseDate: "2026-12-25",
+          totalAmt: 6500, extraAmt: 500,
+          payments: [
+            { amt: 2000, mode: "UPI", date: "20/12/2026" },
+            { amt: 1500, mode: "Cash", date: "22/12/2026" }
+          ]
+        },
+        {
+          orderId: "102", garment: "Shirt & Trouser", name: "Aman Verma", phone: "9811122233",
+          measurements: { sLambai: "29", sChest: "39", sGala: "15.5", tKamar: "32", tLambai: "39.5" },
+          remarks: "Regular fit, no pleats",
+          trialDate: "", deliveryDate: "2026-12-28", promiseDate: "",
+          totalAmt: 2200, extraAmt: 0,
+          payments: [{ amt: 2200, mode: "UPI", date: "21/12/2026" }]
+        }
+      ];
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(samples));
+    }
+
+    function getOrders() {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    }
+
+    function calcOrderBalance(o) {
+      const paid = (o.payments || []).reduce((sum, p) => sum + (Number(p.amt) || 0), 0);
+      return (Number(o.totalAmt) || 0) + (Number(o.extraAmt) || 0) - paid;
+    }
+
+    function updateHomeStats() {
+      const orders = getOrders();
+      const pending = orders.reduce((s, o) => s + Math.max(0, calcOrderBalance(o)), 0);
+      document.getElementById("statTotalOrders").textContent = orders.length;
+      document.getElementById("statPendingDues").textContent = `₹${pending}`;
+    }
+
+    function setSectionVisible(name, show) {
+      document.getElementById("sec-" + name).classList.toggle("hidden", !show);
+      document.getElementById("tab-" + name).className = show
+        ? "px-2.5 py-1 text-xs font-semibold rounded-md bg-slate-900 text-white"
+        : "px-2.5 py-1 text-xs font-semibold rounded-md bg-slate-200 text-slate-700";
+    }
+
+    function toggleSection(name) {
+      const isHidden = document.getElementById("sec-" + name).classList.contains("hidden");
+      setSectionVisible(name, isHidden);
+    }
+
+    function autoSwitchMeasurements() {
+      const g = document.getElementById("garment").value;
+      if (g === "2-Piece Suit" || g === "3-Piece Suit") {
+        setSectionVisible("coat", true); setSectionVisible("trouser", true); setSectionVisible("shirt", false);
+      } else if (g === "Shirt & Trouser") {
+        setSectionVisible("coat", false); setSectionVisible("trouser", true); setSectionVisible("shirt", true);
+      } else if (g === "Blazer / Coat" || g === "Sherwani / Bandhgala") {
+        setSectionVisible("coat", true); setSectionVisible("trouser", false); setSectionVisible("shirt", false);
+      } else if (g === "Trouser Only") {
+        setSectionVisible("coat", false); setSectionVisible("trouser", true); setSectionVisible("shirt", false);
+      } else if (g === "Shirt Only") {
+        setSectionVisible("coat", false); setSectionVisible("trouser", false); setSectionVisible("shirt", true);
+      }
+    }
+
+    function addPayment() {
+      const amt = Number(document.getElementById("newPayAmt").value);
+      const mode = document.getElementById("newPayMode").value;
+      if (!amt || amt <= 0) return alert("Enter a valid payment amount.");
+      currentPayments.push({ amt, mode, date: new Date().toLocaleDateString("en-IN") });
+      document.getElementById("newPayAmt").value = "";
+      renderPayments();
+      recalcTotals();
+    }
+
+    function removePayment(idx) {
+      currentPayments.splice(idx, 1);
+      renderPayments();
+      recalcTotals();
+    }
+
+    function renderPayments() {
+      const box = document.getElementById("paymentsList");
+      if (!currentPayments.length) {
+        box.innerHTML = `<div class="text-slate-400">No payments added yet.</div>`;
+        return;
+      }
+      box.innerHTML = currentPayments.map((p, i) => `
+        <div class="flex items-center justify-between bg-white px-2.5 py-1.5 rounded border border-slate-200">
+          <span><strong>₹${p.amt}</strong> • ${p.mode} <span class="text-slate-400">(${p.date})</span></span>
+          <button type="button" onclick="removePayment(${i})" class="text-red-500 font-bold px-1">×</button>
+        </div>
+      `).join("");
+    }
+
+    function recalcTotals() {
+      const total = (Number(document.getElementById("totalAmt").value) || 0) + (Number(document.getElementById("extraAmt").value) || 0);
+      const paid = currentPayments.reduce((s, p) => s + (Number(p.amt) || 0), 0);
+      document.getElementById("paidTotalDisplay").textContent = paid;
+      document.getElementById("balanceDisplay").textContent = `₹${total - paid}`;
+      return total - paid;
+    }
+
+    function getFormData() {
+      const measurements = {};
+      M_FIELDS.forEach(id => {
+        const val = document.getElementById(id).value.trim();
+        if (val) measurements[id] = val;
+      });
+      return {
+        orderId: document.getElementById("orderId").value.trim() || String(Math.floor(103 + Math.random() * 890)),
+        garment: document.getElementById("garment").value,
+        name: document.getElementById("custName").value.trim() || "Customer",
+        phone: document.getElementById("custPhone").value.replace(/\D/g, ""),
+        measurements,
+        remarks: document.getElementById("remarks").value.trim(),
+        trialDate: document.getElementById("trialDate").value,
+        deliveryDate: document.getElementById("deliveryDate").value,
+        promiseDate: document.getElementById("promiseDate").value,
+        totalAmt: Number(document.getElementById("totalAmt").value) || 0,
+        extraAmt: Number(document.getElementById("extraAmt").value) || 0,
+        payments: [...currentPayments]
+      };
+    }
+
+    function saveOrder() {
+      const d = getFormData();
+      if (d.phone.length < 10) return alert("Enter a valid 10-digit WhatsApp number.");
+      const list = getOrders().filter(o => o.orderId !== d.orderId);
+      list.unshift(d);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      updateHomeStats();
+      alert(`Order #${d.orderId} saved!`);
+    }
+
+    function deleteOrder(orderId) {
+      if (!confirm(`Delete Order #${orderId}?`)) return;
+      const list = getOrders().filter(o => o.orderId !== orderId);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      renderOrders();
+      updateHomeStats();
+    }
+
+    function loadOrder(orderId) {
+      const o = getOrders().find(x => x.orderId === orderId);
+      if (!o) return;
+      document.getElementById("orderViewTitle").textContent = `Edit Order #${o.orderId}`;
+      document.getElementById("orderId").value = o.orderId;
+      document.getElementById("garment").value = o.garment;
+      document.getElementById("custName").value = o.name;
+      document.getElementById("custPhone").value = o.phone;
+      document.getElementById("remarks").value = o.remarks || "";
+      document.getElementById("trialDate").value = o.trialDate || "";
+      document.getElementById("deliveryDate").value = o.deliveryDate || "";
+      document.getElementById("promiseDate").value = o.promiseDate || "";
+      document.getElementById("totalAmt").value = o.totalAmt || 0;
+      document.getElementById("extraAmt").value = o.extraAmt || 0;
+      M_FIELDS.forEach(id => {
+        document.getElementById(id).value = (o.measurements && o.measurements[id]) || "";
+      });
+      currentPayments = o.payments ? [...o.payments] : [];
+      autoSwitchMeasurements();
+      renderPayments();
+      recalcTotals();
+      showView("orderView");
+    }
+
+    function clearForm() {
+      document.getElementById("orderId").value = "";
+      document.getElementById("custName").value = "";
+      document.getElementById("custPhone").value = "";
+      document.getElementById("remarks").value = "";
+      document.getElementById("trialDate").value = "";
+      document.getElementById("deliveryDate").value = "";
+      document.getElementById("promiseDate").value = "";
+      document.getElementById("totalAmt").value = 0;
+      document.getElementById("extraAmt").value = 0;
+      M_FIELDS.forEach(id => (document.getElementById(id).value = ""));
+      currentPayments = [];
+      renderPayments();
+      recalcTotals();
+    }
+
+    function buildPayUrl(o) {
+      const bal = Math.max(0, calcOrderBalance(o));
+      const base = window.location.href.split("?")[0];
+      return `${base}?pay=1&ord=${encodeURIComponent(o.orderId)}&amt=${bal}&name=${encodeURIComponent(o.name)}`;
+    }
+
+    function sendWA(type, orderObj = null) {
+      const o = orderObj || getFormData();
+      if (!o.phone || o.phone.length < 10) return alert("Enter a valid 10-digit WhatsApp number first.");
+      const bal = calcOrderBalance(o);
+      const total = (o.totalAmt || 0) + (o.extraAmt || 0);
+      const paid = total - bal;
+      const payLink = buildPayUrl(o);
+
+      let msg = "";
+      if (type === "receipt") {
+        msg = `Hello ${o.name}, thank you for choosing ${SHOP_NAME}!\nOrder #${o.orderId} (${o.garment})\nTotal: ₹${total} | Paid: ₹${paid}\nBalance Due: ₹${bal}\nDelivery: ${o.deliveryDate || "TBD"}`;
+      } else if (type === "trial") {
+        msg = `Hello ${o.name}, your ${o.garment} (Order #${o.orderId}) is ready for *TRIAL/FITTING* at ${SHOP_NAME}. Please visit us soon.`;
+      } else if (type === "pickup") {
+        msg = `Hello ${o.name}, your ${o.garment} (Order #${o.orderId}) is *READY FOR PICKUP* at ${SHOP_NAME}.\nBalance Due: *₹${bal}*\nPay via QR: ${payLink}`;
+      } else if (type === "reminder") {
+        msg = `Hello ${o.name}, gentle reminder regarding your pending balance of *₹${bal}* for Order #${o.orderId} at ${SHOP_NAME}.\nScan & Pay QR here: ${payLink}`;
+      }
+
+      window.open(`https://wa.me/91${o.phone}?text=${encodeURIComponent(msg)}`, "_blank");
+    }
+
+    function setFilter(f) {
+      currentFilter = f;
+      ["all", "due", "paid"].forEach(k => {
+        document.getElementById("flt-" + k).className = k === f
+          ? "px-3 py-1 rounded-lg bg-slate-900 text-white"
+          : "px-3 py-1 rounded-lg bg-slate-200 text-slate-700";
+      });
+      renderOrders();
+    }
+
+    function renderOrders() {
+      const q = document.getElementById("searchBox").value.trim().toLowerCase();
+      const box = document.getElementById("ordersList");
+      let list = getOrders();
+      if (q) list = list.filter(o => o.name.toLowerCase().includes(q) || o.orderId.toLowerCase().includes(q) || o.phone.includes(q));
+      if (currentFilter === "due") list = list.filter(o => calcOrderBalance(o) > 0);
+      if (currentFilter === "paid") list = list.filter(o => calcOrderBalance(o) <= 0);
+
+      if (!list.length) {
+        box.innerHTML = `<div class="py-8 text-center text-xs text-slate-400">No matching orders found.</div>`;
+        return;
+      }
+
+      box.innerHTML = list.map(o => {
+        const bal = calcOrderBalance(o);
+        const badge = bal <= 0
+          ? `<span class="text-[10px] font-bold bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded">PAID</span>`
+          : `<span class="text-[10px] font-bold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded">DUE ₹${bal}</span>`;
+        const promise = o.promiseDate && bal > 0 ? ` • Pay by: ${o.promiseDate}` : "";
+        return `
+          <div class="py-3 flex items-center justify-between gap-2">
+            <div onclick="loadOrder('${o.orderId}')" class="cursor-pointer flex-1 min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="font-bold truncate">#${o.orderId} ${o.name}</span>
+                ${badge}
+              </div>
+              <div class="text-[11px] text-slate-500">${o.phone} • ${o.garment} • Del: ${o.deliveryDate || "TBD"}${promise}</div>
+            </div>
+            <div class="flex gap-1 shrink-0">
+              <button onclick='openPayView(${JSON.stringify(o)}, "searchView")' class="bg-indigo-600 text-white text-[10px] font-bold px-2 py-1.5 rounded">QR Pay</button>
+              <button onclick='sendWA("reminder", ${JSON.stringify(o)})' class="bg-emerald-600 text-white text-[10px] font-bold px-2 py-1.5 rounded">WA</button>
+              <button onclick="deleteOrder('${o.orderId}')" class="bg-slate-200 text-slate-600 text-[10px] font-bold px-2 py-1.5 rounded">×</button>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function openPayView(o, fromView = "searchView") {
+      lastView = fromView;
+      const bal = Math.max(0, calcOrderBalance(o));
+      showQrScreen(o.orderId, o.name, bal);
+    }
+
+    function previewCurrentQR() {
+      lastView = "orderView";
+      const o = getFormData();
+      const bal = Math.max(0, calcOrderBalance(o));
+      showQrScreen(o.orderId, o.name, bal);
+    }
+
+    function showQrScreen(orderId, name, amt) {
+      showView("customerPayView");
+      document.getElementById("payOrderId").textContent = `#${orderId}`;
+      document.getElementById("payCustName").textContent = name;
+      document.getElementById("payAmount").textContent = `₹${amt}`;
+
+      const upiUrl = `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent(SHOP_NAME)}&am=${amt}&cu=INR&tn=${encodeURIComponent("Order " + orderId)}`;
+      document.getElementById("upiDeepLink").href = upiUrl;
+
+      const qrEl = document.getElementById("qrCanvas");
+      qrEl.innerHTML = "";
+      new QRCode(qrEl, { text: upiUrl, width: 190, height: 190 });
+    }
+
+    function exitPayView() {
+      showView(lastView || "homeView");
+    }
+
+    function copyUpiId() {
+      navigator.clipboard.writeText(UPI_ID);
+      alert("UPI ID copied: " + UPI_ID);
+    }
+
+    // Boot
+    initSamples();
+    updateHomeStats();
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("pay") === "1") {
+      lastView = "homeView";
+      showQrScreen(params.get("ord") || "—", params.get("name") || "Customer", params.get("amt") || 0);
+    }
+  </script>
+</body>
+</html>
