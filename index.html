@@ -612,7 +612,7 @@
 
       let msg = "";
       if (type === "receipt") {
-        msg = `Hello ${o.name}, thank you for choosing ${SHOP_NAME}!\nOrder #${o.orderId} (${o.garment})\nTotal: ₹${total} | Paid: ₹${paid}\nBalance Due: ₹${bal}\nDelivery: ${o.deliveryDate || "TBD"}`;
+        msg = `Hello ${o.name}, thank you for choosing ${SHOP_NAME}!\nOrder #${o.orderId} (${o.garment})\nTotal: ₹${total} | Paid: ₹${paid}\nBalance Due: ₹${bal}\nDelivery: ${o.deliveryDate ? o.deliveryDate.split("-").reverse().join("/") : "TBD"}`;
       } else if (type === "trial") {
         msg = `Hello ${o.name}, your ${o.garment} (Order #${o.orderId}) is ready for *TRIAL/FITTING* at ${SHOP_NAME}. Please visit us soon.`;
       } else if (type === "pickup") {
@@ -647,8 +647,8 @@
       let msg = `✂️ *JOB CARD — ${SHOP_NAME}*\n`;
       msg += `*Order #:* ${o.orderId}\n`;
       msg += `*Garment:* ${o.garment}\n`;
-      if (o.trialDate) msg += `*Trial:* ${o.trialDate}\n`;
-      if (o.deliveryDate) msg += `*Delivery:* ${o.deliveryDate}\n`;
+      if (o.trialDate) msg += `*Trial:* ${o.trialDate.split("-").reverse().join("/")}\n`;
+      if (o.deliveryDate) msg += `*Delivery:* ${o.deliveryDate.split("-").reverse().join("/")}\n`;
 
       const coatBlock = formatMeasurementsBlock("COAT / BLAZER", COAT_LABELS, m);
       const trouserBlock = formatMeasurementsBlock("TROUSER / PANT", TROUSER_LABELS, m);
