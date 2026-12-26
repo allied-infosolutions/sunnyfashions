@@ -346,11 +346,16 @@
     }
 
     function openNewOrder() {
-      clearForm();
-      document.getElementById("orderViewTitle").textContent = "New Order";
-      autoSwitchMeasurements();
-      showView("orderView");
-    }
+  clearForm();
+  document.getElementById("orderViewTitle").textContent = "New Order";
+
+  const nums = getOrders().map(o => parseInt(o.orderId, 10)).filter(n => !isNaN(n));
+  const nextId = nums.length ? Math.max(...nums) + 1 : 101;
+  document.getElementById("orderId").value = String(nextId);
+
+  autoSwitchMeasurements();
+  showView("orderView");
+}
 
     function openSearchView() {
       renderOrders();
